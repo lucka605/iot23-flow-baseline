@@ -215,6 +215,10 @@ This project is licensed under the MIT License.
 
 See the [LICENSE](LICENSE) file for details.
 
+## Tutorial
+
+Follow the [Getting Started Tutorial](docs/tutorials/tutorial.md).
+
 ## Author
 
 Luqman DEEB
