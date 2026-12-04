@@ -38,3 +38,24 @@ ruff check . --config pyproject.toml
 The configuration is defined in `pyproject.toml` using E, F, I and C4 linting rules.
 
 Two C401 issues were identified and manually corrected. After the corrections, all Ruff checks passed.
+
+## Pre-commit Hooks
+
+Ruff runs automatically before each Git commit.
+
+### Installation
+
+```bash
+python -m pip install pre-commit
+pre-commit install
+```
+
+### Run checks manually
+
+```bash
+pre-commit run --all-files
+```
+
+The configuration is defined in `.pre-commit-config.yaml`.
+A commit containing an unused import was successfully
+blocked by the hook.
