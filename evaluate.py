@@ -1,3 +1,9 @@
+"""IoT-23 network flow classification baseline.
+
+Compare a majority-class baseline with a Random Forest
+classifier using real or synthetic network flow data.
+"""
+
 import argparse
 import logging
 from pathlib import Path
@@ -10,9 +16,27 @@ from sklearn.metrics import classification_report
 logger = logging.getLogger(__name__)
 
 FIELDS = ("duration", "orig_bytes", "resp_bytes", "orig_pkts", "resp_pkts")
+"""Network flow features used for classification."""
 
 
 def read_flows(path, limit):
+    """Read labeled network flows from a capture file.
+
+    Args:
+        path: Path to the labeled connection log.
+        limit: Maximum number of records to read.
+
+    Yields:
+        A tuple containing five numeric features and
+        a binary label (0 for benign, 1 for malicious).
+        Missing numeric values are represented by -1.0.
+
+    Raises:
+        ValueError: If the header or label is invalid,
+            or a numeric value cannot be converted.
+        OSError: If the file cannot be opened or read.
+        KeyError: If a required feature is missing.
+    """
     logger.debug("Reading capture %s with limit %d", path, limit)
 
     with path.open(encoding="utf-8") as stream:
@@ -46,6 +70,19 @@ def read_flows(path, limit):
 
 
 def demo_capture(seed):
+    """Generate 500 synthetic network flow samples.
+
+    Args:
+        seed: Random seed used for reproducibility.
+
+    Yields:
+        A tuple containing five synthetic network
+        features and a binary classification label.
+
+    Notes:
+        Synthetic data is intended for demonstration
+        and testing, not real IoT-23 benchmarking.
+    """
     rng = Random(seed)
 
     for _ in range(500):
@@ -63,6 +100,19 @@ def demo_capture(seed):
 
 
 def main():
+    """Run the IoT flow classification evaluation.
+
+    Parse command-line arguments, load real or synthetic
+    data, validate the datasets, train both classifiers
+    and report their classification metrics.
+
+    The evaluation compares a majority-class baseline
+    with a Random Forest classifier.
+
+    Raises:
+        SystemExit: If command-line arguments or
+            datasets fail validation.
+    """
     logging.basicConfig(
         level=logging.DEBUG,
         format="%(asctime)s - %(levelname)s - %(message)s",

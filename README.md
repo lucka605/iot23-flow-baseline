@@ -187,6 +187,28 @@ python -m pytest -v
 pre-commit run --all-files
 ```
 
+## Reference Documentation
+
+The API reference is generated from Python docstrings
+using pdoc.
+
+### Installation
+
+```bash
+python -m pip install -r requirements-dev.txt
+```
+
+### Generate documentation
+
+```bash
+pdoc --docformat google -o docs/reference ./evaluate.py
+```
+
+Open `docs/reference/evaluate.html` in a web browser.
+
+The reference documentation describes the functions,
+arguments, yielded values and possible exceptions.
+
 ## License
 
 This project is licensed under the MIT License.
@@ -198,3 +220,4 @@ See the [LICENSE](LICENSE) file for details.
 Luqman DEEB
 
 [GitHub Profile](https://github.com/lucka605)
+
