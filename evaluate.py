@@ -52,7 +52,7 @@ def main():
     if bool(args.train) != bool(args.test):
         parser.error("provide both --train and --test, or omit both for the synthetic demo")
     if args.train:
-        if set(path.resolve() for path in args.train) & set(path.resolve() for path in args.test):
+        if {path.resolve() for path in args.train} & {path.resolve() for path in args.test}:
             parser.error("training and test files must come from different captures")
         train = [row for path in args.train for row in read_flows(path, args.limit)]
         test = [row for path in args.test for row in read_flows(path, args.limit)]

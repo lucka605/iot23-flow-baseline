@@ -18,3 +18,23 @@ python evaluate.py --train data/train-a/conn.log.labeled data/train-b/conn.log.l
 Use different capture scenarios in each split and ensure both classes appear in each split. The default reads the first 20,000 records per capture. Adjust with `--limit` and document the scenario IDs, row caps and class supports when reporting results. The time-ordered row cap can skew class coverage. Missing numeric values are encoded as -1.
 
 Features summarize completed connections. The historical three-packet F1 figure requires packet-prefix features and a documented evaluation protocol. This implementation has no measured IoT-23 benchmark yet.
+
+## Static Code Analysis
+
+This project uses Ruff for static code analysis to detect code quality issues without executing the program.
+
+### Installation
+
+```bash
+python -m pip install ruff
+```
+
+### Usage
+
+```bash
+ruff check . --config pyproject.toml
+```
+
+The configuration is defined in `pyproject.toml` using E, F, I and C4 linting rules.
+
+Two C401 issues were identified and manually corrected. After the corrections, all Ruff checks passed.
