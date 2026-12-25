@@ -1,0 +1,28 @@
+Luqman DEEB | M1 CPS2 | TFSD 6
+
+Repository
+https://github.com/lucka605/iot23-flow-baseline
+
+Course 6 snapshot
+https://github.com/lucka605/iot23-flow-baseline/tree/bf818885f33159207f5413edbce2dbeef45f497f
+
+CI/CD workflow
+https://github.com/lucka605/iot23-flow-baseline/blob/bf818885f33159207f5413edbce2dbeef45f497f/.github/workflows/ci.yml
+
+Matrix testing, Ruff and build artifacts
+https://github.com/lucka605/iot23-flow-baseline/actions/runs/51697249007
+
+Release workflow
+https://github.com/lucka605/iot23-flow-baseline/actions/runs/51697737273
+
+Published release and reports
+https://github.com/lucka605/iot23-flow-baseline/releases/tag/v1.1.0
+
+Changelog comparison
+https://github.com/lucka605/iot23-flow-baseline/compare/v1.0.0...v1.1.0
+
+Documentation deployment
+https://github.com/lucka605/iot23-flow-baseline/actions/runs/51699944605
+
+Published documentation
+https://lucka605.github.io/iot23-flow-baseline/
