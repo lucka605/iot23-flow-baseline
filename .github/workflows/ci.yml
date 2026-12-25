@@ -35,10 +35,17 @@ jobs:
           python -m compileall -q evaluate.py flow_api.py
           mkdir -p dist
           python -m zipfile -c dist/iot23-app.zip evaluate.py flow_api.py requirements.txt Dockerfile docker-compose.yml nginx.conf .dockerignore
-
       - name: Run unit tests
         run: |
           python -m pytest -v --junitxml=test-results.xml
+      - name: Upload build artifacts and test reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-python-${{ matrix.python-version }}
+          path: |
+            dist/iot23-app.zip
+            test-results.xml
+          if-no-files-found: error
 
   static-analysis:
     runs-on: ubuntu-latest
