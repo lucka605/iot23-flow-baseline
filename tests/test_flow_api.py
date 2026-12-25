@@ -1,0 +1,38 @@
+import json
+import unittest
+from threading import Thread
+from urllib.error import HTTPError
+from urllib.request import urlopen
+
+from flow_api import make_server
+
+
+class ApiTest(unittest.TestCase):
+    def setUp(self):
+        server = make_server(("127.0.0.1", 0))
+        self.addCleanup(server.server_close)
+        worker = Thread(target=server.serve_forever, args=(0.05,))
+        worker.start()
+        self.addCleanup(worker.join)
+        self.addCleanup(server.shutdown)
+        self.url = f"http://127.0.0.1:{server.server_port}"
+
+    def get(self, path):
+        with urlopen(self.url + path, timeout=5) as response:
+            return json.load(response)
+
+    def test_health(self):
+        self.assertEqual(self.get("/health"), {"status": "ok"})
+
+    def test_demo(self):
+        result = self.get("/demo")
+        self.assertEqual(result["data"], "synthetic")
+        self.assertEqual(result["flows"], 500)
+        self.assertTrue(0 <= result["predicted_malicious"] <= 500)
+        self.assertTrue(0 <= result["accuracy"] <= 1)
+
+    def test_unknown(self):
+        with self.assertRaises(HTTPError) as error:
+            self.get("/unknown")
+        self.assertEqual(error.exception.code, 404)
+        error.exception.close()
