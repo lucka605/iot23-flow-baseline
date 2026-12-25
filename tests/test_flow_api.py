@@ -36,3 +36,28 @@ class ApiTest(unittest.TestCase):
             self.get("/unknown")
         self.assertEqual(error.exception.code, 404)
         error.exception.close()
+
+    def test_metrics(self):
+        from prometheus_client.parser import text_string_to_metric_families
+
+        def metrics():
+            with urlopen(self.url + "/metrics", timeout=5) as response:
+                self.assertIn("text/plain", response.headers["Content-Type"])
+                families = text_string_to_metric_families(response.read().decode())
+                return {(s.name, tuple(sorted(s.labels.items()))): s.value
+                        for family in families for s in family.samples}
+
+        before = metrics()
+        result = self.get("/demo?sample=1")
+        after = metrics()
+
+        def increase(name, **labels):
+            key = (name, tuple(sorted(labels.items())))
+            return after[key] - before.get(key, 0)
+
+        self.assertEqual(increase("iot23_requests_total", endpoint="/demo", status="200"), 1)
+        self.assertEqual(increase("iot23_request_duration_seconds_count", endpoint="/demo"), 1)
+        self.assertEqual(increase("iot23_flows_total", prediction="malicious"),
+                         result["predicted_malicious"])
+        self.assertEqual(increase("iot23_flows_total", prediction="benign"),
+                         result["flows"] - result["predicted_malicious"])
