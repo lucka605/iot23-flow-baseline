@@ -117,3 +117,45 @@ jobs:
             --title "Release ${{ github.ref_name }}" \
             --notes-file CHANGELOG.md \
             release/*
+  documentation:
+    name: Deploy Documentation
+    needs: [build-and-test, static-analysis]
+    runs-on: ubuntu-latest
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install pdoc==16.0.0
+
+      - name: Generate documentation
+        run: |
+          python -m pdoc --docformat google -o site evaluate flow_api
+          test -f site/index.html
+
+      - name: Upload documentation
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
