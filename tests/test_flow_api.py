@@ -61,3 +61,22 @@ class ApiTest(unittest.TestCase):
                          result["predicted_malicious"])
         self.assertEqual(increase("iot23_flows_total", prediction="benign"),
                          result["flows"] - result["predicted_malicious"])
+
+    def test_json_logs(self):
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+
+        output = StringIO()
+        ids = []
+        with redirect_stdout(output), redirect_stderr(output):
+            for path in ("/demo?token=private-test-value", "/health"):
+                with urlopen(self.url + path, timeout=5) as response:
+                    ids.append(response.headers["X-Trace-ID"])
+                    response.read()
+        self.assertNotEqual(ids[0], ids[1])
+        self.assertNotIn("private-test-value", output.getvalue())
+        lines = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual([line["trace_id"] for line in lines], [ids[0]] * 2 + [ids[1]] * 2)
+        for line in lines:
+            for field in ("timestamp", "level", "message", "trace_id"):
+                self.assertTrue(line[field])

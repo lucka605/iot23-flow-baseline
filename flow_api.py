@@ -1,7 +1,9 @@
 """Local demo API for the synthetic IoT-23 baseline."""
 import json
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from time import perf_counter
+from uuid import uuid4
 
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from sklearn.ensemble import RandomForestClassifier
@@ -24,9 +26,67 @@ def train():
 
 
 class Handler(BaseHTTPRequestHandler):
-    def do_GET(self):
+    def handle_one_request(self):
+        self.trace_id = uuid4().hex
+        self.endpoint = "unknown"
+        self.status = 500
+        self.started = False
+        self.headers_sent = False
+        start = perf_counter()
+        try:
+            super().handle_one_request()
+        except (ConnectionError, TimeoutError):
+            self.event("Connection interrupted", "WARNING")
+        except Exception as exc:
+            self.event("Request failed", "ERROR", error_type=type(exc).__name__)
+            if not self.headers_sent:
+                try:
+                    self.reply(500, {"error": "Internal server error"})
+                except OSError:
+                    self.close_connection = True
+        finally:
+            if self.started:
+                level = "WARNING" if self.status >= 400 else "INFO"
+                if self.status >= 500:
+                    level = "ERROR"
+                self.event("Request finished", level, status=self.status,
+                           duration_ms=round((perf_counter() - start) * 1000, 3))
+
+    def event(self, message, level="INFO", **fields):
+        print(json.dumps({
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "level": level,
+            "message": message,
+            "trace_id": self.trace_id,
+            "endpoint": self.endpoint,
+            **fields,
+        }), flush=True)
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
         path = self.path.partition("?")[0]
-        endpoint = path if path in ("/health", "/demo", "/metrics") else "unknown"
+        if path in ("/health", "/demo", "/metrics"):
+            self.endpoint = path
+        self.started = True
+        self.event("Request started")
+        return True
+
+    def log_message(self, format, *args):
+        # Never print raw URLs, headers or client-provided text.
+        pass
+
+    def send_response(self, code, message=None):
+        self.status = int(code)
+        super().send_response(code, message)
+        self.send_header("X-Trace-ID", self.trace_id)
+
+    def end_headers(self):
+        self.headers_sent = True
+        super().end_headers()
+
+    def do_GET(self):
+        endpoint = self.endpoint
         start = perf_counter()
         self.status = 500
         try:
