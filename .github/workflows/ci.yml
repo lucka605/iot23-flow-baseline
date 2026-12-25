@@ -65,3 +65,55 @@ jobs:
       - name: Run static code analysis
         run: |
           ruff check evaluate.py flow_api.py tests
+  release:
+    name: Create GitHub Release
+    needs: [build-and-test, static-analysis]
+    runs-on: ubuntu-latest
+
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && github.event.created
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Generate changelog
+        run: |
+          PREVIOUS_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+
+          if [ -z "$PREVIOUS_TAG" ]; then
+            git log --pretty=format:"- %s (%h)" > CHANGELOG.md
+          else
+            git log "$PREVIOUS_TAG"..HEAD --pretty=format:"- %s (%h)" > CHANGELOG.md
+          fi
+
+          cat CHANGELOG.md
+
+      - name: Prepare release files
+        run: |
+          mkdir -p release
+          cp artifacts/build-python-3.12/dist/iot23-app.zip release/
+
+          for version in 3.11 3.12 3.13; do
+            cp "artifacts/build-python-$version/test-results.xml" \
+               "release/test-results-$version.xml"
+          done
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            --verify-tag \
+            --title "Release ${{ github.ref_name }}" \
+            --notes-file CHANGELOG.md \
+            release/*
